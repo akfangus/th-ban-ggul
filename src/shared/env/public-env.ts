@@ -5,7 +5,12 @@ export interface PublicEnv {
 
 function getViteEnvValue(key: string): string {
   const value = import.meta.env[key] as unknown as string | undefined;
-  return value ?? "";
+  if (!value) {
+    throw new Error(
+      `환경변수 ${key}가 설정되지 않았습니다. .env.local 파일을 확인해주세요.`
+    );
+  }
+  return value;
 }
 
 export function getPublicEnv(): PublicEnv {
@@ -16,6 +21,10 @@ export function getPublicEnv(): PublicEnv {
 }
 
 export function hasPublicEnv(): boolean {
-  const env = getPublicEnv();
-  return Boolean(env.supabaseUrl) && Boolean(env.supabaseAnonKey);
+  try {
+    const env = getPublicEnv();
+    return Boolean(env.supabaseUrl) && Boolean(env.supabaseAnonKey);
+  } catch {
+    return false;
+  }
 }

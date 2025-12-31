@@ -1,15 +1,33 @@
 import { Link } from "react-router-dom";
+import { map } from "lodash";
 
 import { PageShell } from "../shared/ui/layout/page-shell";
+import { StatusMessage } from "../shared/ui/status-message";
+import { StockCard } from "../shared/ui/stock-card";
 import { useDailySummaryTop10 } from "../modules/summary/use-daily-summary-top10";
 
 export interface HomePageProps {}
 
+function parsePresetSources(
+  presetSourcesJson: string | null | undefined
+): Array<{ presetId: string; presetName: string }> {
+  if (!presetSourcesJson) return [];
+  try {
+    const parsed = JSON.parse(presetSourcesJson);
+    if (Array.isArray(parsed)) return parsed;
+    return [];
+  } catch {
+    return [];
+  }
+}
+
 export function HomePage(_props: HomePageProps): JSX.Element {
   const query = useDailySummaryTop10({ runId: "latest" });
 
-  const errorMessage =
-    query.data?.type === "error" ? query.data.error.message : null;
+  const isLoading = query.isLoading;
+  const isError = query.data?.type === "error";
+  const errorMessage = isError ? query.data.error.message : null;
+  const stocks = query.data?.type === "success" ? query.data.data : [];
 
   return (
     <PageShell
@@ -17,33 +35,48 @@ export function HomePage(_props: HomePageProps): JSX.Element {
       description="오늘의 전체 요약 TOP10 (프리셋 5개 합산)"
     >
       <div className="space-y-4">
-        {query.isLoading ? (
-          <div className="rounded-lg border border-gray-200 bg-white p-4 text-sm text-gray-600">
-            불러오는 중...
-          </div>
-        ) : errorMessage ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            {errorMessage}
-          </div>
-        ) : (
-          <div className="rounded-lg border border-gray-200 bg-white p-4 text-sm text-gray-600">
-            다음 단계에서 `runId=latest` 해석(마지막 성공 runId 포인터)을
-            Supabase에 추가하고, 여기서 실제 TOP10을 렌더링합니다.
+        {isLoading && <StatusMessage variant="loading" />}
+
+        {isError && (
+          <StatusMessage variant="error" message={errorMessage ?? undefined} />
+        )}
+
+        {!isLoading && !isError && stocks.length === 0 && (
+          <StatusMessage variant="empty" />
+        )}
+
+        {!isLoading && !isError && stocks.length > 0 && (
+          <div className="space-y-2">
+            {map(stocks, (stock) => (
+              <StockCard
+                key={stock.ticker}
+                rank={stock.rank}
+                ticker={stock.ticker}
+                score={stock.total_score}
+                presetSources={parsePresetSources(stock.preset_sources)}
+              />
+            ))}
           </div>
         )}
 
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           <Link
             className="rounded-lg border border-gray-200 bg-white p-3 text-sm hover:bg-gray-50"
             to="/preset/p1"
           >
-            프리셋 탭 예시로 이동
+            프리셋: 미장
           </Link>
           <Link
             className="rounded-lg border border-gray-200 bg-white p-3 text-sm hover:bg-gray-50"
-            to="/stock/TSLA"
+            to="/preset/p2"
           >
-            종목 상세 예시로 이동
+            프리셋: 미국주식
+          </Link>
+          <Link
+            className="rounded-lg border border-gray-200 bg-white p-3 text-sm hover:bg-gray-50"
+            to="/preset/p3"
+          >
+            프리셋: 나스닥
           </Link>
         </div>
       </div>

@@ -9,8 +9,8 @@ import {
 export interface DailyTop10Row {
   ticker: string;
   rank: number;
-  totalScore: number;
-  presetSources?: string | null;
+  total_score: number;
+  preset_sources?: string | null;
 }
 
 export interface FetchDailyTop10Params {
@@ -28,14 +28,14 @@ export async function fetchDailyTop10(
   const supabase = getSupabaseClient();
 
   const { data, error } = await supabase
-    .from("daily_top10")
-    .select("ticker, rank, totalScore, presetSources")
-    .eq("runId", params.runId)
+    .from("daily_summary_top10")
+    .select("ticker, rank, total_score, preset_sources")
+    .eq("run_id", params.runId)
     .order("rank", { ascending: true })
     .limit(10);
 
   if (error)
-    return createErrorResult("daily_top10 조회에 실패했습니다.", error);
+    return createErrorResult("daily_summary_top10 조회에 실패했습니다.", error);
 
   return createSuccessResult((data ?? []) as DailyTop10Row[]);
 }
